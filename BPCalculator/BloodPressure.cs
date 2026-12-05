@@ -31,9 +31,24 @@ namespace BPCalculator
         {
             get
             {
-                // implement as part of project
-                //throw new NotImplementedException("not implemented yet");
-                return new BPCategory();                       // replace this
+                BPCategory category = BPCategory.Low;
+
+                if (Diastolic >= 60 || Systolic >= 90)
+                {
+                    category = BPCategory.Ideal;
+                }
+
+                if (Diastolic >= 80 || Systolic >= 120)
+                {
+                    category |= BPCategory.PreHigh;
+                }
+
+                if (Diastolic >= 90 || Systolic >= 140)
+                {
+                    category |= BPCategory.High;
+                }
+
+                return category;
             }
         }
     }
