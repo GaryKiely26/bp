@@ -61,6 +61,7 @@ html {
 body {
   /* Margin bottom by footer height */
   margin-bottom: 60px;
+  background-color: #fff1e8;
 }
 .footer {
   position: absolute;
@@ -68,4 +69,121 @@ body {
   width: 100%;
   white-space: nowrap;
   line-height: 60px; /* Vertically center the text there */
+}
+/* For the calculator heading */
+h4 {
+  color: #39312d;
+  font-size: 27px;
+  font-weight: 700;
+  margin-bottom: 22px;
+}
+/* For my calculator form card */
+#form1 {
+  background-color: #fffdfb;
+  padding: 35px;
+  border-radius: 16px;
+  box-shadow: 0 10px 35px rgba(120, 75, 45, 0.10);
+  border: 1px solid #f3e5dc;
+}
+/* Heading divider */
+hr {
+  border-color: #ead9ce;
+  opacity: 0.8;
+}
+/* Improve spacing */
+#form1 .form-group {
+  margin-bottom: 22px;
+}
+/* For the input labels */
+#form1 label {
+  display: block;
+  color: #443a34;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 9px;
+}
+/* For the input fields */
+#form1 .form-control {
+  height: 48px;
+  border: 1px solid #e8ded7;
+  border-radius: 9px;
+  background-color: #fff;
+  color: #39312d;
+  padding: 10px 14px;
+  box-shadow: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+/* Input focus effect */
+#form1 .form-control:focus {
+  border-color: #df895b;
+  box-shadow: 0 0 0 3px rgba(223, 137, 91, 0.15);
+  outline: none;
+}
+/* Both for validation messages */
+#form1 .text-danger {
+  font-size: 12px;
+}
+#form1 span.text-danger {
+  display: block;
+  margin-top: 6px;
+}
+/* Submit button */
+#form1 input[type="submit"] {
+  width: 100%;
+  height: 49px;
+  border: none;
+  border-radius: 9px;
+  background-color: #d97745;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  transition: background-color 0.2s, transform 0.2s;
+}
+/* For button hovering */
+#form1 input[type="submit"]:hover {
+  background-color: #c46637;
+  transform: translateY(-1px);
+}
+/* For button clicking */
+#form1 input[type="submit"]:active {
+  transform: translateY(0);
+}
+/* For the result text */
+#form1 .form-group:last-child {
+    color: #a75e32;
+    font-size: 18px;
+    font-weight: 700;
+}
+/* Makes the page responsive */
+@media (max-width: 576px) {
+  #form1 {
+    padding: 25px 20px;
+  }
+
+  h4 {
+    font-size: 23px;
+  }
+}
+/* Centres the calculator */
+#form1 {
+    margin-left: auto;
+    margin-right: auto;
+}
+#form1 {
+    width: 100%;
+}
+.row > .col-md-4 {
+    margin-left: auto;
+    margin-right: auto;
+}
+h4 {
+    text-align: center;
+}
+/* Padding below the navigation bar */
+main {
+    padding-top: 35px;
+}
+/* Padding between title and calculator */
+h4 {
+    margin-bottom: 25px;
 }

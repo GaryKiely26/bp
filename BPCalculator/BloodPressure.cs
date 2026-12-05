@@ -40,12 +40,12 @@ namespace BPCalculator
 
                 if (Diastolic >= 80 || Systolic >= 120)
                 {
-                    category |= BPCategory.PreHigh;
+                    category = BPCategory.PreHigh;
                 }
 
                 if (Diastolic >= 90 || Systolic >= 140)
                 {
-                    category |= BPCategory.High;
+                    category = BPCategory.High;
                 }
 
                 return category;
