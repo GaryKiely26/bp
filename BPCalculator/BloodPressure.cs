@@ -13,6 +13,16 @@ namespace BPCalculator
         [Display(Name ="High Blood Pressure")]  High
     };
 
+    // Pulse pressure categories
+    public enum PulsePressureCategory
+    {
+        [Display(Name = "Narrow")] Narrow,
+        [Display(Name = "Typical")] Typical,
+        [Display(Name = "Above Typical")] AboveTypical,
+        [Display(Name = "Widened")] Widened,
+        [Display(Name = "Very Widened")] VeryWidened
+    };
+
     public class BloodPressure
     {
         public const int SystolicMin = 70;
@@ -51,5 +61,29 @@ namespace BPCalculator
                 return category;
             }
         }
+
+        public int PulsePressure => Systolic - Diastolic;
+
+        // calculate pulse pressure category
+        public PulsePressureCategory PulseCategory
+        {
+            get
+            {
+                if (PulsePressure <= Systolic / 4.0)
+                    return PulsePressureCategory.Narrow;
+
+                if (PulsePressure <= 40)
+                    return PulsePressureCategory.Typical;
+
+                if (PulsePressure < 50)
+                    return PulsePressureCategory.AboveTypical;
+
+                if (PulsePressure <= 100)
+                    return PulsePressureCategory.Widened;
+
+                return PulsePressureCategory.VeryWidened;
+            }
+        }
+        // Note: Information about Pulse Pressure Categories and calculation was taken from here: https://my.clevelandclinic.org/health/body/21629-pulse-pressure
     }
 }
