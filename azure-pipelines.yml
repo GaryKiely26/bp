@@ -10,28 +10,95 @@ pool:
 variables:
   buildConfiguration: 'Release'
 
-steps:
-- task: UseDotNet@2
-  displayName: 'Install .NET 10 SDK'
-  inputs:
-    packageType: 'sdk'
-    version: '10.x'
+stages:
 
-- script: dotnet restore BPCalculator.Tests/BPCalculator.Tests.csproj
-  displayName: 'Restore NuGet packages'
+- stage: Build
+  displayName: 'Build Application'
+  jobs:
+  - job: BuildApplication
+    displayName: 'Restore and Compile'
+    steps:
+    - task: UseDotNet@2
+      displayName: 'Install .NET 10 SDK'
+      inputs:
+        packageType: 'sdk'
+        version: '10.x'
 
-- script: dotnet build BPCalculator.Tests/BPCalculator.Tests.csproj --configuration $(buildConfiguration) --no-restore
-  displayName: 'Build application and tests'
+    - script: dotnet restore BPCalculator.Tests/BPCalculator.Tests.csproj
+      displayName: 'Restore NuGet Packages'
 
-- script: dotnet test BPCalculator.Tests/BPCalculator.Tests.csproj --configuration $(buildConfiguration) --no-build --logger "trx;LogFileName=test-results.trx" --results-directory "$(Agent.TempDirectory)/TestResults"
-  displayName: 'Run unit and BDD tests'
+    - script: dotnet build BPCalculator.Tests/BPCalculator.Tests.csproj --configuration $(buildConfiguration) --no-restore
+      displayName: 'Build Application and Tests'
 
-- script: dotnet publish BPCalculator/BPCalculator.csproj --configuration $(buildConfiguration) --no-restore --output "$(Build.ArtifactStagingDirectory)/app"
-  displayName: 'Publish application'
+- stage: UnitTests
+  displayName: 'Unit Tests'
+  dependsOn: Build
+  jobs:
+  - job: RunUnitTests
+    displayName: 'Execute Unit Tests'
+    steps:
+    - task: UseDotNet@2
+      displayName: 'Install .NET 10 SDK'
+      inputs:
+        packageType: 'sdk'
+        version: '10.x'
 
-- task: PublishBuildArtifacts@1
-  displayName: 'Publish deployment artifact'
-  inputs:
-    PathtoPublish: '$(Build.ArtifactStagingDirectory)/app'
-    ArtifactName: 'BP-Calculator'
-    publishLocation: 'Container'
+    - script: dotnet test BPCalculator.Tests/BPCalculator.Tests.csproj --configuration $(buildConfiguration) --filter "FullyQualifiedName~BloodPressureTests|FullyQualifiedName~BloodPressureModelTests|FullyQualifiedName~ErrorModelTests|FullyQualifiedName~PrivacyModelTests" --logger "trx;LogFileName=unit-tests.trx" --results-directory "$(Agent.TempDirectory)/UnitTestResults"
+      displayName: 'Run Unit Tests'
+
+    - task: PublishTestResults@2
+      displayName: 'Publish Unit Test Results'
+      condition: succeededOrFailed()
+      inputs:
+        testResultsFormat: 'VSTest'
+        testResultsFiles: '**/*.trx'
+        searchFolder: '$(Agent.TempDirectory)/UnitTestResults'
+        failTaskOnFailedTests: true
+
+- stage: IntegrationAndBDD
+  displayName: 'Integration & BDD Tests'
+  dependsOn: UnitTests
+  jobs:
+  - job: RunIntegrationAndBDDTests
+    displayName: 'Execute Integration and BDD Tests'
+    steps:
+    - task: UseDotNet@2
+      displayName: 'Install .NET 10 SDK'
+      inputs:
+        packageType: 'sdk'
+        version: '10.x'
+
+    - script: dotnet test BPCalculator.Tests/BPCalculator.Tests.csproj --configuration $(buildConfiguration) --filter "FullyQualifiedName~BloodPressureIntegrationTests|FullyQualifiedName~BloodPressureCalculatorFeature|FullyQualifiedName~PulsePressureCalculatorFeature" --logger "trx;LogFileName=integration-bdd-tests.trx" --results-directory "$(Agent.TempDirectory)/IntegrationTestResults"
+      displayName: 'Run Integration and BDD Tests'
+
+    - task: PublishTestResults@2
+      displayName: 'Publish Integration and BDD Results'
+      condition: succeededOrFailed()
+      inputs:
+        testResultsFormat: 'VSTest'
+        testResultsFiles: '**/*.trx'
+        searchFolder: '$(Agent.TempDirectory)/IntegrationTestResults'
+        failTaskOnFailedTests: true
+
+- stage: PublishArtifact
+  displayName: 'Publish Application Artifact'
+  dependsOn: IntegrationAndBDD
+  jobs:
+  - job: PublishApplication
+    displayName: 'Package Application'
+    steps:
+    - task: UseDotNet@2
+      displayName: 'Install .NET 10 SDK'
+      inputs:
+        packageType: 'sdk'
+        version: '10.x'
+
+    - script: dotnet publish BPCalculator/BPCalculator.csproj --configuration $(buildConfiguration) --output "$(Build.ArtifactStagingDirectory)/app"
+      displayName: 'Publish Application'
+
+    - task: PublishBuildArtifacts@1
+      displayName: 'Publish Deployment Artifact'
+      inputs:
+        PathtoPublish: '$(Build.ArtifactStagingDirectory)/app'
+        ArtifactName: 'BP-Calculator'
+        publishLocation: 'Container'
