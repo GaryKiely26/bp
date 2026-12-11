@@ -1,0 +1,37 @@
+
+trigger:
+  branches:
+    include:
+      - '*'
+
+pool:
+  vmImage: 'windows-latest'
+
+variables:
+  buildConfiguration: 'Release'
+
+steps:
+- task: UseDotNet@2
+  displayName: 'Install .NET 10 SDK'
+  inputs:
+    packageType: 'sdk'
+    version: '10.x'
+
+- script: dotnet restore BPCalculator.Tests/BPCalculator.Tests.csproj
+  displayName: 'Restore NuGet packages'
+
+- script: dotnet build BPCalculator.Tests/BPCalculator.Tests.csproj --configuration $(buildConfiguration) --no-restore
+  displayName: 'Build application and tests'
+
+- script: dotnet test BPCalculator.Tests/BPCalculator.Tests.csproj --configuration $(buildConfiguration) --no-build --logger "trx;LogFileName=test-results.trx" --results-directory "$(Agent.TempDirectory)/TestResults"
+  displayName: 'Run unit and BDD tests'
+
+- script: dotnet publish BPCalculator/BPCalculator.csproj --configuration $(buildConfiguration) --no-restore --output "$(Build.ArtifactStagingDirectory)/app"
+  displayName: 'Publish application'
+
+- task: PublishBuildArtifacts@1
+  displayName: 'Publish deployment artifact'
+  inputs:
+    PathtoPublish: '$(Build.ArtifactStagingDirectory)/app'
+    ArtifactName: 'BP-Calculator'
+    publishLocation: 'Container'
