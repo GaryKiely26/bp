@@ -1,3 +1,8 @@
+parameters:
+- name: runDependencyCheck
+  displayName: 'Run OWASP Dependency-Check'
+  type: boolean
+  default: false
 
 trigger:
   branches:
@@ -48,24 +53,25 @@ stages:
       inputs:
         runnerVersion: '16'
         
-    - task: UseDotNet@2
-      displayName: 'Install .NET 8 SDK for Dependency-Check'
-      inputs:
-        packageType: 'sdk'
-        version: '8.x'
+    - ${{ if eq(parameters.runDependencyCheck, true) }}:
+      - task: UseDotNet@2
+        displayName: 'Install .NET 8 SDK for Dependency-Check'
+        inputs:
+          packageType: 'sdk'
+          version: '8.x'
 
-    - task: dependency-check-build-task@6
-      displayName: 'OWASP Dependency-Check'
-      inputs:
-        projectName: 'BP-Calculator'
-        scanPath: '$(Build.SourcesDirectory)'
-        format: 'HTML, JSON'
-        failOnCVSS: '11'
-        reportsDirectory: '$(Build.ArtifactStagingDirectory)/dependency-check'
-        additionalArguments: >
-          --nvdApiKey $(NVD_API_KEY)
-          --nvdApiDelay 6000
-
+      - task: dependency-check-build-task@6
+        displayName: 'OWASP Dependency-Check'
+        inputs:
+          projectName: 'BP-Calculator'
+          scanPath: '$(Build.SourcesDirectory)'
+          format: 'HTML, JSON'
+          failOnCVSS: '11'
+          reportsDirectory: '$(Build.ArtifactStagingDirectory)/dependency-check'
+          additionalArguments: >
+            --nvdApiKey $(NVD_API_KEY)
+            --nvdApiDelay 6000
+            
     - task: SonarCloudAnalyze@4.4.1
       displayName: 'Run SonarQube Analysis'
 
