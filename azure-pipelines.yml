@@ -17,6 +17,8 @@ stages:
   jobs:
   - job: BuildApplication
     displayName: 'Restore and Compile'
+    variables:
+    - group: OWASP-Dependency-Check
     steps:
     - checkout: self
       fetchDepth: 0
