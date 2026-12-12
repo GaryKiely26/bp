@@ -18,17 +18,36 @@ stages:
   - job: BuildApplication
     displayName: 'Restore and Compile'
     steps:
+    - checkout: self
+      fetchDepth: 0
+
     - task: UseDotNet@2
       displayName: 'Install .NET 10 SDK'
       inputs:
         packageType: 'sdk'
         version: '10.x'
 
+    - task: SonarCloudPrepare@4
+      displayName: 'Prepare SonarQube Analysis'
+      inputs:
+        SonarCloud: 'sc-sonarqube-cloud'
+        organization: 'garykiely26'
+        scannerMode: 'dotnet'
+        projectKey: 'GaryKiely26_bp'
+
     - script: dotnet restore BPCalculator.Tests/BPCalculator.Tests.csproj
       displayName: 'Restore NuGet Packages'
 
     - script: dotnet build BPCalculator.Tests/BPCalculator.Tests.csproj --configuration $(buildConfiguration) --no-restore
       displayName: 'Build Application and Tests'
+
+    - task: SonarCloudAnalyze@4
+      displayName: 'Run SonarQube Analysis'
+
+    - task: SonarCloudPublish@4
+      displayName: 'Publish SonarQube Quality Gate'
+      inputs:
+        pollingTimeoutSec: '300'
 
 - stage: UnitTests
   displayName: 'Unit Tests'
