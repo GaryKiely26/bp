@@ -11,8 +11,16 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 namespace BPCalculator.Tests
 {
     [TestClass]
-    public class BloodPressureIntegrationTests
+    public partial class BloodPressureIntegrationTests
     {
+        [GeneratedRegex(
+            "<input[^>]*name=\"__RequestVerificationToken\"[^>]*>",
+        RegexOptions.IgnoreCase)]
+        private static partial Regex AntiForgeryInputRegex();
+
+        [GeneratedRegex("value=\"([^\"]+)\"")]
+        private static partial Regex AntiForgeryValueRegex();
+
         [TestMethod]
         public async Task IndexPage_ReturnsSuccessfulResponse()
         {
@@ -110,18 +118,13 @@ namespace BPCalculator.Tests
             var html = await getResponse.Content.ReadAsStringAsync();
 
             // Find the token in the page.
-            var inputMatch = Regex.Match(
-                html,
-                "<input[^>]*name=\"__RequestVerificationToken\"[^>]*>",
-                RegexOptions.IgnoreCase);
+            var inputMatch = AntiForgeryInputRegex().Match(html);
 
             Assert.IsTrue(
                 inputMatch.Success,
                 "Anti-forgery token was not found on the page.");
 
-            var valueMatch = Regex.Match(
-                inputMatch.Value,
-                "value=\"([^\"]+)\"");
+            var valueMatch = AntiForgeryValueRegex().Match(inputMatch.Value);
 
             Assert.IsTrue(
                 valueMatch.Success,
