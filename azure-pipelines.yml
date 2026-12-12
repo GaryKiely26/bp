@@ -43,6 +43,18 @@ stages:
     - script: dotnet build BPCalculator.Tests/BPCalculator.Tests.csproj --configuration $(buildConfiguration) --no-restore
       displayName: 'Build Application and Tests'
 
+    - task: dependency-check-build-task@6
+      displayName: 'OWASP Dependency-Check'
+      inputs:
+        projectName: 'BP-Calculator'
+        scanPath: '$(Build.SourcesDirectory)'
+        format: 'HTML, JSON'
+        failOnCVSS: '11'
+        reportsDirectory: '$(Build.ArtifactStagingDirectory)/dependency-check'
+        additionalArguments: >
+          --nvdApiKey $(NVD_API_KEY)
+          --nvdApiDelay 6000
+
     - task: SonarCloudAnalyze@4.4.1
       displayName: 'Run SonarQube Analysis'
 
