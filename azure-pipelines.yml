@@ -48,6 +48,12 @@ stages:
       inputs:
         runnerVersion: '16'
         
+    - task: UseDotNet@2
+      displayName: 'Install .NET 8 SDK for Dependency-Check'
+      inputs:
+        packageType: 'sdk'
+        version: '8.x'
+
     - task: dependency-check-build-task@6
       displayName: 'OWASP Dependency-Check'
       inputs:
