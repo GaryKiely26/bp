@@ -11,13 +11,18 @@ using Reqnroll;
 namespace BPCalculator.Tests.StepDefinitions
 {
     [Binding]
-    public class BloodPressureStepDefinitions
+    public partial class BloodPressureStepDefinitions
     {
-        private WebApplicationFactory<Program> _factory;
-        private HttpClient _client;
+        private WebApplicationFactory<Program> _factory = null!;
+        private HttpClient _client = null!;
+        private string _responseHtml = null!;
         private int _systolic;
         private int _diastolic;
-        private string _responseHtml;
+
+        [GeneratedRegex(
+            "<input\\b(?=[^>]*\\bname=\"__RequestVerificationToken\")(?=[^>]*\\bvalue=\"([^\"]+)\")[^>]*>",
+        RegexOptions.IgnoreCase)]
+        private static partial Regex AntiForgeryTokenRegex();
 
         [BeforeScenario]
         public void BeforeScenario()
@@ -53,10 +58,7 @@ namespace BPCalculator.Tests.StepDefinitions
 
             string pageHtml = await getResponse.Content.ReadAsStringAsync();
 
-            var tokenMatch = Regex.Match(
-                pageHtml,
-                "<input\\b(?=[^>]*\\bname=\"__RequestVerificationToken\")(?=[^>]*\\bvalue=\"([^\"]+)\")[^>]*>",
-                RegexOptions.IgnoreCase);
+            var tokenMatch = AntiForgeryTokenRegex().Match(pageHtml);
 
             Assert.IsTrue(
                 tokenMatch.Success,

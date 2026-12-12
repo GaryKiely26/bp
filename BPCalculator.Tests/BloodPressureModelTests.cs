@@ -63,9 +63,14 @@ namespace BPCalculator.Tests
             // Assert
             Assert.IsInstanceOfType<PageResult>(result);
             Assert.IsFalse(model.ModelState.IsValid);
+            var modelStateEntry = model.ModelState[string.Empty];
+
+            Assert.IsNotNull(modelStateEntry);
+            Assert.IsTrue(modelStateEntry.Errors.Count > 0);
+
             Assert.AreEqual(
                 "Systolic must be greater than Diastolic",
-                model.ModelState[string.Empty].Errors[0].ErrorMessage);
+                modelStateEntry.Errors[0].ErrorMessage);
         }
 
         [TestMethod]
@@ -87,9 +92,14 @@ namespace BPCalculator.Tests
             // Assert
             Assert.IsInstanceOfType<PageResult>(result);
             Assert.IsFalse(model.ModelState.IsValid);
+            var modelStateEntry = model.ModelState[string.Empty];
+
+            Assert.IsNotNull(modelStateEntry);
+            Assert.IsTrue(modelStateEntry.Errors.Count > 0);
+
             Assert.AreEqual(
                 "Systolic must be greater than Diastolic",
-                model.ModelState[string.Empty].Errors[0].ErrorMessage);
+                modelStateEntry.Errors[0].ErrorMessage);
         }
     }
 }
