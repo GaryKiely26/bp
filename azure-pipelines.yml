@@ -43,6 +43,11 @@ stages:
     - script: dotnet build BPCalculator.Tests/BPCalculator.Tests.csproj --configuration $(buildConfiguration) --no-restore
       displayName: 'Build Application and Tests'
 
+    - task: NodeTaskRunnerInstaller@0
+      displayName: 'Install Node.js 16 Task Runner'
+      inputs:
+        runnerVersion: '16'
+        
     - task: dependency-check-build-task@6
       displayName: 'OWASP Dependency-Check'
       inputs:
