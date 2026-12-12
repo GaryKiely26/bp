@@ -102,3 +102,31 @@ stages:
         PathtoPublish: '$(Build.ArtifactStagingDirectory)/app'
         ArtifactName: 'BP-Calculator'
         publishLocation: 'Container'
+
+- stage: Deploy
+  displayName: 'Deploy to Azure'
+  dependsOn: PublishArtifact
+  condition: succeeded()
+  jobs:
+  - deployment: DeployApplication
+    displayName: 'Deploy BP Calculator'
+    environment: 'BP-Calculator-Production'
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - task: DownloadBuildArtifacts@0
+            displayName: 'Download Deployment Artifact'
+            inputs:
+              buildType: 'current'
+              downloadType: 'single'
+              artifactName: 'BP-Calculator'
+              downloadPath: '$(System.ArtifactsDirectory)'
+
+          - task: AzureWebApp@1
+            displayName: 'Deploy to Azure App Service'
+            inputs:
+              azureSubscription: 'sc-bp-calculator-azure'
+              appType: 'webApp'
+              appName: 'bp-calculator-gk'
+              package: '$(System.ArtifactsDirectory)/BP-Calculator'
