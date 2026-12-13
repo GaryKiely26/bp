@@ -92,8 +92,8 @@ public class BloodPressureE2ETests : PageTest
     {
         await SubmitReadingAsync(69, 50);
 
-        await Expect(Page.Locator("#BP_Systolic-error"))
-            .ToContainTextAsync("Systolic");
+        await Expect(Page.GetByText("Invalid Systolic Value"))
+            .ToBeVisibleAsync();
     }
 
     [TestMethod]
@@ -101,8 +101,8 @@ public class BloodPressureE2ETests : PageTest
     {
         await SubmitReadingAsync(100, 39);
 
-        await Expect(Page.Locator("#BP_Diastolic-error"))
-            .ToContainTextAsync("Diastolic");
+        await Expect(Page.GetByText("Invalid Diastolic Value"))
+            .ToBeVisibleAsync();
     }
 
     [TestMethod]
@@ -110,8 +110,8 @@ public class BloodPressureE2ETests : PageTest
     {
         await SubmitReadingAsync(191, 80);
 
-        await Expect(Page.Locator("#BP_Systolic-error"))
-            .ToContainTextAsync("Systolic");
+        await Expect(Page.GetByText("Invalid Systolic Value"))
+            .ToBeVisibleAsync();
     }
 
     [TestMethod]
@@ -119,7 +119,7 @@ public class BloodPressureE2ETests : PageTest
     {
         await SubmitReadingAsync(120, 101);
 
-        await Expect(Page.Locator("#BP_Diastolic-error"))
-            .ToContainTextAsync("Diastolic");
+        await Expect(Page.GetByText("Invalid Diastolic Value"))
+            .ToBeVisibleAsync();
     }
 }
