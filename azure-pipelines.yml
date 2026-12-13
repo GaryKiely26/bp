@@ -153,9 +153,116 @@ stages:
         ArtifactName: 'BP-Calculator'
         publishLocation: 'Container'
 
+
+- stage: E2E
+  displayName: 'End-to-End Tests'
+  dependsOn: PublishArtifact
+  jobs:
+  - job: RunE2ETests
+    displayName: 'Run Playwright Tests'
+    steps:
+    - checkout: self
+
+    - task: UseDotNet@2
+      displayName: 'Install .NET 10 SDK'
+      inputs:
+        packageType: 'sdk'
+        version: '10.x'
+
+    - task: DownloadBuildArtifacts@0
+      displayName: 'Download Application Artifact'
+      inputs:
+        buildType: 'current'
+        downloadType: 'single'
+        artifactName: 'BP-Calculator'
+        downloadPath: '$(System.ArtifactsDirectory)'
+
+    - script: dotnet build BPCalculator.Tests/BPCalculator.Tests.csproj --configuration Release
+      displayName: 'Build E2E Tests'
+
+    - task: PowerShell@2
+      displayName: 'Install Playwright Chromium'
+      inputs:
+        targetType: 'inline'
+        script: |
+          & "$(Build.SourcesDirectory)\BPCalculator.Tests\bin\Release\net10.0-windows\playwright.ps1" install chromium
+
+    - task: PowerShell@2
+      displayName: 'Start Application for E2E Tests'
+      inputs:
+        targetType: 'inline'
+        script: |
+          $appPath = "$(System.ArtifactsDirectory)\BP-Calculator\BPCalculator.dll"
+          $stdout = "$(Agent.TempDirectory)\bp-app.log"
+          $stderr = "$(Agent.TempDirectory)\bp-app-error.log"
+
+          $process = Start-Process dotnet `
+            -ArgumentList "`"$appPath`" --urls http://127.0.0.1:5000" `
+            -PassThru `
+            -RedirectStandardOutput $stdout `
+            -RedirectStandardError $stderr
+
+          $ready = $false
+
+          for ($i = 0; $i -lt 30; $i++) {
+            if ($process.HasExited) {
+              Get-Content $stderr
+              throw "Application exited before becoming ready."
+            }
+
+            try {
+              Invoke-WebRequest "http://127.0.0.1:5000" -UseBasicParsing -TimeoutSec 2 | Out-Null
+              $ready = $true
+              break
+            }
+            catch {
+              Start-Sleep -Seconds 2
+            }
+          }
+
+          if (-not $ready) {
+            Get-Content $stdout
+            Get-Content $stderr
+            throw "Application did not become ready in time."
+          }
+
+    - task: PowerShell@2
+      displayName: 'Execute Playwright E2E Tests'
+      inputs:
+        targetType: 'inline'
+        script: |
+          dotnet test BPCalculator.Tests/BPCalculator.Tests.csproj `
+            --configuration Release `
+            --no-build `
+            --filter "TestCategory=E2E" `
+            --logger "trx;LogFileName=e2e-tests.trx" `
+            --results-directory "$(Agent.TempDirectory)\E2ETestResults"
+      env:
+        E2E_BASE_URL: 'http://127.0.0.1:5000'
+
+    - task: PublishTestResults@2
+      displayName: 'Publish E2E Test Results'
+      condition: succeededOrFailed()
+      inputs:
+        testResultsFormat: 'VSTest'
+        testResultsFiles: '**/*.trx'
+        searchFolder: '$(Agent.TempDirectory)\E2ETestResults'
+        failTaskOnFailedTests: true
+
+    - task: PowerShell@2
+      displayName: 'Stop Test Application'
+      condition: always()
+      inputs:
+        targetType: 'inline'
+        script: |
+          Get-Process dotnet -ErrorAction SilentlyContinue |
+            Where-Object { $_.Path -eq (Get-Command dotnet).Source } |
+            Stop-Process -Force -ErrorAction SilentlyContinue
+
+
 - stage: Deploy
   displayName: 'Deploy to Azure'
-  dependsOn: PublishArtifact
+  dependsOn: E2E
   condition: succeeded()
   jobs:
   - deployment: DeployApplication
