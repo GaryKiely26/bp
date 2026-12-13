@@ -4,6 +4,11 @@ parameters:
   type: boolean
   default: false
 
+- name: runZapScan
+  displayName: 'Run OWASP ZAP Penetration Scan'
+  type: boolean
+  default: false
+
 trigger:
   branches:
     include:
@@ -287,3 +292,39 @@ stages:
               appType: 'webApp'
               appName: 'bp-calculator-gk'
               package: '$(System.ArtifactsDirectory)/BP-Calculator'
+
+- ${{ if eq(parameters.runZapScan, true) }}:
+  - stage: OWASPZAP
+    displayName: 'OWASP ZAP Penetration Testing'
+    dependsOn: Deploy
+    condition: succeeded()
+    jobs:
+    - job: RunZAPScan
+      displayName: 'Run ZAP Full Scan'
+      pool:
+        vmImage: 'ubuntu-latest'
+      timeoutInMinutes: 45
+      steps:
+      - bash: |
+          mkdir -p "$(Build.ArtifactStagingDirectory)/zap"
+
+          docker run --rm \
+            -v "$(Build.ArtifactStagingDirectory)/zap:/zap/wrk/:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-full-scan.py \
+            -t "$TARGET_URL" \
+            -m 2 \
+            -T 5 \
+            -r zap-full-report.html \
+            -I
+        displayName: 'Execute OWASP ZAP Full Scan'
+        env:
+          TARGET_URL: 'https://bp-calculator-gk-audec9eahreghqet.germanywestcentral-01.azurewebsites.net'
+
+      - task: PublishBuildArtifacts@1
+        displayName: 'Publish OWASP ZAP Report'
+        condition: succeededOrFailed()
+        inputs:
+          PathtoPublish: '$(Build.ArtifactStagingDirectory)/zap'
+          ArtifactName: 'OWASP-ZAP-Report'
+          publishLocation: 'Container'
