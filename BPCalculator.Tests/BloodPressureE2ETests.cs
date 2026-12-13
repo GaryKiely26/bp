@@ -7,8 +7,9 @@ namespace BPCalculator.Tests;
 [TestCategory("E2E")]
 public class BloodPressureE2ETests : PageTest
 {
-    private const string BaseUrl =
-        "https://bp-calculator-gk-audec9eahreghqet.germanywestcentral-01.azurewebsites.net";
+    private static readonly string BaseUrl =
+    Environment.GetEnvironmentVariable("E2E_BASE_URL")
+    ?? "https://bp-calculator-gk-audec9eahreghqet.germanywestcentral-01.azurewebsites.net";
 
     private async Task SubmitReadingAsync(int systolic, int diastolic)
     {
