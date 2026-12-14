@@ -352,6 +352,7 @@ stages:
       - bash: |
           REPORT_DIR="$(Build.ArtifactStagingDirectory)/performance"
           mkdir -p "$REPORT_DIR"
+          chmod 777 "$REPORT_DIR"
 
           cp "$(Build.SourcesDirectory)/performance-test.js" "$REPORT_DIR/"
 
