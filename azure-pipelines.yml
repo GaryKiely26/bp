@@ -9,6 +9,11 @@ parameters:
   type: boolean
   default: false
 
+- name: runPerformanceTest
+  displayName: 'Run k6 Performance Test'
+  type: boolean
+  default: false
+
 trigger:
   branches:
     include:
@@ -321,11 +326,72 @@ stages:
         displayName: 'Execute OWASP ZAP Full Scan'
         env:
           TARGET_URL: 'https://bp-calculator-gk-audec9eahreghqet.germanywestcentral-01.azurewebsites.net'
-
       - task: PublishBuildArtifacts@1
         displayName: 'Publish OWASP ZAP Report'
         condition: succeededOrFailed()
         inputs:
           PathtoPublish: '$(Build.ArtifactStagingDirectory)/zap'
           ArtifactName: 'OWASP-ZAP-Report'
+          publishLocation: 'Container'
+
+- ${{ if eq(parameters.runPerformanceTest, true) }}:
+  - stage: PerformanceTest
+    displayName: 'Performance Testing - k6'
+    dependsOn:
+    - Deploy
+    - ${{ if eq(parameters.runZapScan, true) }}:
+      - OWASPZAP
+    condition: succeeded()
+    jobs:
+    - job: RunK6PerformanceTest
+      displayName: 'Execute k6 Load Test'
+      pool:
+        vmImage: 'ubuntu-latest'
+      timeoutInMinutes: 15
+      steps:
+      - bash: |
+          REPORT_DIR="$(Build.ArtifactStagingDirectory)/performance"
+          mkdir -p "$REPORT_DIR"
+
+          cp "$(Build.SourcesDirectory)/performance-test.js" "$REPORT_DIR/"
+
+          echo "Starting k6 performance test..."
+
+          set +e
+
+          docker run --rm \
+            -v "$(Build.SourcesDirectory):/work" \
+            -v "$REPORT_DIR:/results" \
+            -w /work \
+            grafana/k6:2.4.0 \
+            run \
+            --summary-export=/results/summary.json \
+            /work/performance-test.js \
+            2>&1 | tee "$REPORT_DIR/k6-output.txt"
+
+          K6_EXIT=${PIPESTATUS[0]}
+
+          echo "k6 exit code: $K6_EXIT"
+
+          if [ -s "$REPORT_DIR/summary.json" ]; then
+            if [ "$K6_EXIT" -eq 0 ]; then
+              echo "Performance test completed successfully."
+              echo "Completed successfully" > "$REPORT_DIR/execution-status.txt"
+            else
+              echo "Performance test completed, but k6 reported a non-zero result."
+              echo "Check the output for threshold failures." > "$REPORT_DIR/execution-status.txt"
+            fi
+          else
+            echo "Performance test did not produce a summary."
+            echo "Execution failed" > "$REPORT_DIR/execution-status.txt"
+            exit 1
+          fi
+        displayName: 'Run k6 Performance Test'
+
+      - task: PublishBuildArtifacts@1
+        displayName: 'Publish Performance Test Results'
+        condition: succeededOrFailed()
+        inputs:
+          PathtoPublish: '$(Build.ArtifactStagingDirectory)/performance'
+          ArtifactName: 'Performance-Test-Results'
           publishLocation: 'Container'
